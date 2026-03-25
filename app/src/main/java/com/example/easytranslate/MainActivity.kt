@@ -11,16 +11,25 @@ import androidx.activity.viewModels
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -37,9 +46,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.easytranslate.ui.theme.EasyTranslateTheme
 import java.util.concurrent.Executors
 
@@ -140,6 +149,40 @@ fun CameraTranslationScreen(viewModel: TranslationViewModel) {
 }
 
 @Composable
+fun LanguageSelector(
+    selectedLanguage: Language,
+    languages: List<Language>,
+    onLanguageSelected: (Language) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(modifier = modifier) {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(selectedLanguage.name)
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            languages.forEach { language ->
+                DropdownMenuItem(
+                    text = { Text(language.name) },
+                    onClick = {
+                        onLanguageSelected(language)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun TranslationScreen(
     viewModel: TranslationViewModel,
     modifier: Modifier = Modifier
@@ -150,17 +193,38 @@ fun TranslationScreen(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "English to Spanish",
-            style = MaterialTheme.typography.headlineMedium
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LanguageSelector(
+                selectedLanguage = viewModel.sourceLanguage,
+                languages = viewModel.availableLanguages,
+                onLanguageSelected = { viewModel.onSourceLanguageChange(it) },
+                modifier = Modifier.weight(1f)
+            )
+            
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+
+            LanguageSelector(
+                selectedLanguage = viewModel.targetLanguage,
+                languages = viewModel.availableLanguages,
+                onLanguageSelected = { viewModel.onTargetLanguageChange(it) },
+                modifier = Modifier.weight(1f)
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         OutlinedTextField(
             value = viewModel.sourceText,
             onValueChange = { viewModel.sourceText = it },
-            label = { Text("Enter English text") },
+            label = { Text("Enter text") },
             modifier = Modifier.fillMaxWidth(),
             minLines = 3
         )
@@ -196,7 +260,8 @@ fun TranslationScreen(
             onValueChange = { viewModel.translatedText = it },
             label = { Text("Translation") },
             modifier = Modifier.fillMaxWidth(),
-            minLines = 3
+            minLines = 3,
+            readOnly = true
         )
     }
 }
